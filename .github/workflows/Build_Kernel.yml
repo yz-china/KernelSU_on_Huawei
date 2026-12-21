@@ -301,7 +301,7 @@ jobs:
               rm -rf KernelSU
               ${{ github.event.inputs.sukisu_command }}
               cd KernelSU
-              git reset --hard 4a0c01e
+              echo "[i] SukiSU commit: $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
             elif [[ "$BRANCH" == *"BakaSU"* ]]; then
               echo "Branch contains BakaSU: running BakaSU setup"
               rm -rf KernelSU
