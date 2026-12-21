@@ -363,8 +363,8 @@ jobs:
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out "${DEFCONFIG}"
             echo "=== 4.9 兼容补丁 ==="
             if [ -f KernelSU/kernel/hook/syscall_hook.h ]; then
-              { printf '%s\n' '#include <linux/version.h>' '#include <linux/ptrace.h>' '#ifndef MODULE_IMPORT_NS' '#define MODULE_IMPORT_NS(ns)' '#endif' '#ifndef KSU_SYSCALL_FN_T_DEFINED' '#define KSU_SYSCALL_FN_T_DEFINED' 'typedef void (*syscall_fn_t)(const struct pt_regs *);' '#endif'; cat KernelSU/kernel/hook/syscall_hook.h; } > /tmp/sh.h && mv /tmp/sh.h KernelSU/kernel/hook/syscall_hook.h
               grep -rl "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | xargs -r sed -i "s/MODULE_IMPORT_NS([^)]*)//g" || true
+              { printf '%s\n' '#include <linux/version.h>' '#include <linux/ptrace.h>' '#ifndef MODULE_IMPORT_NS' '#define MODULE_IMPORT_NS(ns)' '#endif' '#ifndef KSU_SYSCALL_FN_T_DEFINED' '#define KSU_SYSCALL_FN_T_DEFINED' 'typedef void (*syscall_fn_t)(const struct pt_regs *);' '#endif'; cat KernelSU/kernel/hook/syscall_hook.h; } > /tmp/sh.h && mv /tmp/sh.h KernelSU/kernel/hook/syscall_hook.h
               echo "兼容补丁已注入:"; head -8 KernelSU/kernel/hook/syscall_hook.h
               echo "剩余 MODULE_IMPORT_NS 使用: $(grep -rc "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | awk -F: "{s+=\$2} END{print s+0}")"
             else
