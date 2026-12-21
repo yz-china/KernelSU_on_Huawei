@@ -403,6 +403,8 @@ jobs:
             if ! make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/ -j$(nproc) V=1 > /tmp/ksu_fast.log 2>&1; then
               grep -nE "fatal error|: error:|Error 1" /tmp/ksu_fast.log | grep -v LCDKIT | head -20
               make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/feature/sucompat.i >/dev/null 2>&1 || true
+              echo "--- ksu_fast.log 前 60 行 ---"; sed -n "1,60p" /tmp/ksu_fast.log | cut -c1-200
+              echo "--- 日志里所有 util.h 相关 ---"; grep -n "util.h" /tmp/ksu_fast.log | head -6
               echo "--- sucompat.i 调试 ---"
               echo "--- sucompat.c 29-32 行 ---"; sed -n "29,32p" KernelSU/kernel/feature/sucompat.c
               echo "--- util.h 关键行 ---"; grep -n "userspace_stack_buffer\|__KSU_H_UTIL\|ksu_close_fd" KernelSU/kernel/include/util.h | head
