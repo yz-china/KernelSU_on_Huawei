@@ -371,6 +371,8 @@ jobs:
             [ -f include/linux/sched/signal.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/signal.h
             [ -f include/linux/sched/task.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/task.h
             [ -f include/linux/sched/task_stack.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/task_stack.h
+            [ -f include/linux/pgtable.h ] || echo 'I2luY2x1ZGUgPGFzbS9wZ3RhYmxlLmg+Cg==' | base64 -d > include/linux/pgtable.h
+            [ -f include/linux/sched/user.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/user.h
             [ -f include/linux/set_memory.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L21tLmg+CiNpbmNsdWRlIDxhc20vY2FjaGVmbHVzaC5oPgo=' | base64 -d > include/linux/set_memory.h
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/kernel_compat.h || sed -i '1i #include "../../ksu_49_compat.h"' KernelSU/kernel/kernel_compat.h
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/hook/syscall_hook.h || sed -i '1i #include "../../../ksu_49_compat.h"' KernelSU/kernel/hook/syscall_hook.h
@@ -392,6 +394,13 @@ jobs:
                 exit 1
               fi
             fi
+            echo "=== 快速预编译 kernelsu 驱动（失败即停，省时间）==="
+            if ! make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/ -j$(nproc) > /tmp/ksu_fast.log 2>&1; then
+              grep -nE "fatal error|: error:|Error 1" /tmp/ksu_fast.log | grep -v LCDKIT | head -30
+              echo "::error::kernelsu 驱动预编译失败（详见上）"
+              exit 1
+            fi
+            echo "预编译通过"
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out -j$(nproc --all)
           elif [[ "$tool" == "clang" ]]; then
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out CC="ccache clang" LLVM_IAS=0 "${DEFCONFIG}"
