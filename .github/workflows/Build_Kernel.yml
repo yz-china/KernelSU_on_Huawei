@@ -383,9 +383,9 @@ jobs:
             SC=KernelSU/kernel/feature/sucompat.c
             if grep -q "userspace_stack_buffer" "$SC"; then
               sed -i "s/\buserspace_stack_buffer\b/ksu49_usb/g; s/\bksu_close_fd\b/ksu49_close/g" "$SC"
-              printf '%s\n' '#include "util.h"' 'static inline void __user *ksu49_usb(const void *d, size_t len)' '{' '	char __user *p = (void __user *)current_user_stack_pointer() - len;' '	return copy_to_user(p, d, len) ? NULL : p;' '}' 'static inline void ksu49_close(int fd) { (void)fd; }' > /tmp/sc_fix.h
-              sed -i "1r /tmp/sc_fix.h" "$SC"
-              echo "已注入本地实现:"; sed -n "1,9p" "$SC"
+              printf '%s\n' '#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)' 'static inline void __user *ksu49_usb(const void *d, size_t len)' '{' '	char __user *p = (char __user *)task_pt_regs(current)->sp - len;' '	return copy_to_user(p, d, len) ? NULL : p;' '}' 'static inline void ksu49_close(int fd) { (void)fd; }' '#endif' > /tmp/sc_fix.h
+              sed -i "/#include \"util.h\"/r /tmp/sc_fix.h" "$SC"
+              echo "注入结果:"; sed -n "/#include .util.h./,+11p" "$SC"
             fi
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/kernel_compat.h || sed -i '1i #include "../../ksu_49_compat.h"' KernelSU/kernel/kernel_compat.h
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/hook/syscall_hook.h || sed -i '1i #include "../../../ksu_49_compat.h"' KernelSU/kernel/hook/syscall_hook.h
