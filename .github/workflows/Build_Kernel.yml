@@ -404,6 +404,10 @@ jobs:
               grep -nE "fatal error|: error:|Error 1" /tmp/ksu_fast.log | grep -v LCDKIT | head -20
               make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/feature/sucompat.i >/dev/null 2>&1 || true
               echo "--- sucompat.i 调试 ---"
+              echo "--- sucompat.c 29-32 行 ---"; sed -n "29,32p" KernelSU/kernel/feature/sucompat.c
+              echo "--- util.h 关键行 ---"; grep -n "userspace_stack_buffer\|__KSU_H_UTIL\|ksu_close_fd" KernelSU/kernel/include/util.h | head
+              echo "--- 编译命令行里的 -I ---"; grep -m1 "sucompat.c" /tmp/ksu_fast.log | tr " " "\n" | grep "^-I" | head -12
+              echo "--- 头文件实际位置 ---"; ls -l drivers/kernelsu/include/util.h 2>/dev/null; ls -l KernelSU/kernel/include/util.h 2>/dev/null
               grep -c "__KSU_H_UTIL" out/drivers/kernelsu/feature/sucompat.i 2>/dev/null || echo "无 .i"
               grep -n "userspace_stack_buffer" out/drivers/kernelsu/feature/sucompat.i 2>/dev/null | head -3
               grep -n "include/util.h" /tmp/ksu_fast.log | head -3
