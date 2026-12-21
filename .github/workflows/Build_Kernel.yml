@@ -387,6 +387,10 @@ jobs:
               sed -i "/#include \"util.h\"/r /tmp/sc_fix.h" "$SC"
               echo "注入结果:"; sed -n "/#include .util.h./,+11p" "$SC"
             fi
+            if ! grep -q "kernel_compat.h" KernelSU/kernel/Kbuild; then
+              sed -i '/^ccflags-y += -I$(KSU_KERNEL_DIR)/a ccflags-y += -include $(KSU_KERNEL_DIR)/kernel_compat.h' KernelSU/kernel/Kbuild
+              echo "Kbuild 已强制包含 kernel_compat.h"
+            fi
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/kernel_compat.h || sed -i '1i #include "../../ksu_49_compat.h"' KernelSU/kernel/kernel_compat.h
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/hook/syscall_hook.h || sed -i '1i #include "../../../ksu_49_compat.h"' KernelSU/kernel/hook/syscall_hook.h
             grep -rl "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | grep -v ksu_49_compat.h | xargs -r sed -i "s/MODULE_IMPORT_NS([^)]*)//g" || true
@@ -408,8 +412,8 @@ jobs:
               fi
             fi
             echo "=== 快速预编译 kernelsu 驱动（失败即停，省时间）==="
-            if ! make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/ -j$(nproc) V=1 > /tmp/ksu_fast.log 2>&1; then
-              grep -nE "fatal error|: error:|Error 1" /tmp/ksu_fast.log | grep -v LCDKIT | head -20
+            if ! make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/ -k -j$(nproc) V=1 > /tmp/ksu_fast.log 2>&1; then
+              echo "全部编译错误:"; grep -E "fatal error|: error:" /tmp/ksu_fast.log | grep -v LCDKIT | sed "s/^.*drivers\/kernelsu/drivers\/kernelsu/" | sort -u | head -40
               make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out drivers/kernelsu/feature/sucompat.i >/dev/null 2>&1 || true
               echo "--- ksu_fast.log 前 60 行 ---"; sed -n "1,60p" /tmp/ksu_fast.log | cut -c1-200
               echo "--- 日志里所有 util.h 相关 ---"; grep -n "util.h" /tmp/ksu_fast.log | head -6
