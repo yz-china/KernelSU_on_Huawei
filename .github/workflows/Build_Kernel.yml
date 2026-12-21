@@ -361,15 +361,21 @@ jobs:
 
           if [[ "$tool" == "gcc" ]]; then
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out "${DEFCONFIG}"
-            echo "=== 4.9 兼容补丁 ==="
-            if [ -f KernelSU/kernel/hook/syscall_hook.h ]; then
-              grep -rl "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | xargs -r sed -i "s/MODULE_IMPORT_NS([^)]*)//g" || true
-              { printf '%s\n' '#include <linux/version.h>' '#include <linux/ptrace.h>' '#ifndef MODULE_IMPORT_NS' '#define MODULE_IMPORT_NS(ns)' '#endif' '#ifndef KSU_SYSCALL_FN_T_DEFINED' '#define KSU_SYSCALL_FN_T_DEFINED' 'typedef void (*syscall_fn_t)(const struct pt_regs *);' '#endif'; cat KernelSU/kernel/hook/syscall_hook.h; } > /tmp/sh.h && mv /tmp/sh.h KernelSU/kernel/hook/syscall_hook.h
-              echo "兼容补丁已注入:"; head -8 KernelSU/kernel/hook/syscall_hook.h
-              echo "剩余 MODULE_IMPORT_NS 使用: $(grep -rc "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | awk -F: "{s+=\$2} END{print s+0}")"
-            else
-              echo "!! 找不到 syscall_hook.h"; ls KernelSU/kernel/hook || true
-            fi
+            echo "=== 4.9 兼容层 ==="
+            echo 'I2lmbmRlZiBfX0tTVV80OV9DT01QQVRfSAojZGVmaW5lIF9fS1NVXzQ5X0NPTVBBVF9ICiNpbmNsdWRlIDxsaW51eC92ZXJzaW9uLmg+CiNpbmNsdWRlIDxsaW51eC9mcy5oPgojaW5jbHVkZSA8bGludXgvdWFjY2Vzcy5oPgojaW5jbHVkZSA8bGludXgvcHRyYWNlLmg+CiNpbmNsdWRlIDxsaW51eC9zY2hlZC5oPgoKI2lmbmRlZiBNT0RVTEVfSU1QT1JUX05TCiNkZWZpbmUgTU9EVUxFX0lNUE9SVF9OUyhucykKI2VuZGlmCgojaWZuZGVmIEtTVV9TWVNDQUxMX0ZOX1RfREVGSU5FRAojZGVmaW5lIEtTVV9TWVNDQUxMX0ZOX1RfREVGSU5FRAp0eXBlZGVmIHZvaWQgKCpzeXNjYWxsX2ZuX3QpKGNvbnN0IHN0cnVjdCBwdF9yZWdzICopOwojZW5kaWYKCiNpZiBMSU5VWF9WRVJTSU9OX0NPREUgPCBLRVJORUxfVkVSU0lPTig1LCA4LCAwKQpzdGF0aWMgaW5saW5lIGxvbmcga3N1XzQ5X2NvcHlfZnJvbV91c2VyX25vZmF1bHQodm9pZCAqdG8sIGNvbnN0IHZvaWQgX191c2VyICpmcm9tLCB1bnNpZ25lZCBsb25nIG4pCnsKCWxvbmcgcjsKCWlmICghYWNjZXNzX29rKFZFUklGWV9SRUFELCBmcm9tLCBuKSkKCQlyZXR1cm4gLUVGQVVMVDsKCXBhZ2VmYXVsdF9kaXNhYmxlKCk7CglyID0gX19jb3B5X2Zyb21fdXNlcl9pbmF0b21pYyh0bywgZnJvbSwgbik7CglwYWdlZmF1bHRfZW5hYmxlKCk7CglyZXR1cm4gcjsKfQpzdGF0aWMgaW5saW5lIGxvbmcga3N1XzQ5X2NvcHlfdG9fdXNlcl9ub2ZhdWx0KHZvaWQgX191c2VyICp0bywgY29uc3Qgdm9pZCAqZnJvbSwgdW5zaWduZWQgbG9uZyBuKQp7Cglsb25nIHI7CglpZiAoIWFjY2Vzc19vayhWRVJJRllfV1JJVEUsIHRvLCBuKSkKCQlyZXR1cm4gLUVGQVVMVDsKCXBhZ2VmYXVsdF9kaXNhYmxlKCk7CglyID0gX19jb3B5X3RvX3VzZXJfaW5hdG9taWModG8sIGZyb20sIG4pOwoJcGFnZWZhdWx0X2VuYWJsZSgpOwoJcmV0dXJuIHI7Cn0KI2RlZmluZSBjb3B5X2Zyb21fdXNlcl9ub2ZhdWx0IGtzdV80OV9jb3B5X2Zyb21fdXNlcl9ub2ZhdWx0CiNkZWZpbmUgY29weV90b191c2VyX25vZmF1bHQga3N1XzQ5X2NvcHlfdG9fdXNlcl9ub2ZhdWx0CiNlbmRpZgoKI2lmIExJTlVYX1ZFUlNJT05fQ09ERSA8IEtFUk5FTF9WRVJTSU9OKDQsIDE0LCAwKQpzdGF0aWMgaW5saW5lIHNzaXplX3Qga3N1XzQ5X2tlcm5lbF9yZWFkKHN0cnVjdCBmaWxlICpmLCB2b2lkICpidWYsIHNpemVfdCBuLCBsb2ZmX3QgKnBvcykKewoJc3NpemVfdCByID0ga2VybmVsX3JlYWQoZiwgKnBvcywgYnVmLCBuKTsKCWlmIChyID4gMCkKCQkqcG9zICs9IHI7CglyZXR1cm4gcjsKfQpzdGF0aWMgaW5saW5lIHNzaXplX3Qga3N1XzQ5X2tlcm5lbF93cml0ZShzdHJ1Y3QgZmlsZSAqZiwgY29uc3Qgdm9pZCAqYnVmLCBzaXplX3QgbiwgbG9mZl90ICpwb3MpCnsKCXNzaXplX3QgciA9IGtlcm5lbF93cml0ZShmLCAqcG9zLCBidWYsIG4pOwoJaWYgKHIgPiAwKQoJCSpwb3MgKz0gcjsKCXJldHVybiByOwp9CiNkZWZpbmUga2VybmVsX3JlYWQga3N1XzQ5X2tlcm5lbF9yZWFkCiNkZWZpbmUga2VybmVsX3dyaXRlIGtzdV80OV9rZXJuZWxfd3JpdGUKI2VuZGlmCgojZW5kaWYK' | base64 -d > ksu_49_compat.h
+            mkdir -p include/linux/sched
+            [ -f include/linux/overflow.h ] || echo 'I2lmbmRlZiBfX0tTVV80OV9PVkVSRkxPV19ICiNkZWZpbmUgX19LU1VfNDlfT1ZFUkZMT1dfSAojaW5jbHVkZSA8bGludXgva2VybmVsLmg+CiNpbmNsdWRlIDxsaW51eC90eXBlcy5oPgojZGVmaW5lIGNoZWNrX2FkZF9vdmVyZmxvdyhhLCBiLCBkKSAgICAgICAgICAgICAgICAgICAgICAgICAgXAoJKHsgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgXAoJCXVuc2lnbmVkIGxvbmcgbG9uZyBfX2tzdV94ID0gKHVuc2lnbmVkIGxvbmcgbG9uZykoYSk7IFwKCQl1bnNpZ25lZCBsb25nIGxvbmcgX19rc3VfeSA9ICh1bnNpZ25lZCBsb25nIGxvbmcpKGIpOyBcCgkJX190eXBlb2ZfXygqKGQpKSBfX2tzdV9zID0gKF9fdHlwZW9mX18oKihkKSkpKF9fa3N1X3ggKyBfX2tzdV95KTsgXAoJCSooZCkgPSBfX2tzdV9zOyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgXAoJCSh1bnNpZ25lZCBsb25nIGxvbmcpX19rc3VfcyAhPSBfX2tzdV94ICsgX19rc3VfeTsgXAoJfSkKI2VuZGlmCg==' | base64 -d > include/linux/overflow.h
+            [ -f include/linux/compiler_types.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L2NvbXBpbGVyLmg+Cg==' | base64 -d > include/linux/compiler_types.h
+            [ -f include/linux/minmax.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L2tlcm5lbC5oPgo=' | base64 -d > include/linux/minmax.h
+            [ -f include/linux/hex.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L2tlcm5lbC5oPgo=' | base64 -d > include/linux/hex.h
+            [ -f include/linux/sched/signal.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/signal.h
+            [ -f include/linux/sched/task.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/task.h
+            [ -f include/linux/sched/task_stack.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/task_stack.h
+            [ -f include/linux/set_memory.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L21tLmg+CiNpbmNsdWRlIDxhc20vY2FjaGVmbHVzaC5oPgo=' | base64 -d > include/linux/set_memory.h
+            grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/kernel_compat.h || sed -i '1i #include "../../ksu_49_compat.h"' KernelSU/kernel/kernel_compat.h
+            grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/hook/syscall_hook.h || sed -i '1i #include "../../../ksu_49_compat.h"' KernelSU/kernel/hook/syscall_hook.h
+            grep -rl "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | grep -v ksu_49_compat.h | xargs -r sed -i "s/MODULE_IMPORT_NS([^)]*)//g" || true
+            echo "兼容层完成:"; head -3 KernelSU/kernel/kernel_compat.h; head -3 KernelSU/kernel/hook/syscall_hook.h; ls include/linux/sched/
             echo "=== KSU 诊断 ==="
             ls -ld drivers/kernelsu 2>/dev/null || echo "!! drivers/kernelsu 不存在"
             grep -n kernelsu drivers/Makefile drivers/Kconfig 2>/dev/null || echo "!! Makefile/Kconfig 无 kernelsu"
@@ -377,7 +383,7 @@ jobs:
             grep -E "^(CONFIG_KSU|# CONFIG_KSU|CONFIG_KPROBES|# CONFIG_KPROBES|CONFIG_EXT4_FS=)" out/.config || echo "(无匹配)"
             if ! grep -q "^CONFIG_KSU=y" out/.config 2>/dev/null; then
               echo ">>> .config 未开启 CONFIG_KSU，强制开启 KPROBES + EXT4_FS + KSU"
-              ./scripts/config --file out/.config -e KPROBES -e EXT4_FS -e KSU -e KSU_MANUAL_SU -d KPM || true
+              ./scripts/config --file out/.config -e KPROBES -e EXT4_FS -e FTRACE_SYSCALLS -e KSU -e KSU_MANUAL_SU -d KPM || true
               make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out olddefconfig
               echo "--- 强制后 ---"
               grep -E "^(CONFIG_KSU|# CONFIG_KSU|CONFIG_KPROBES|# CONFIG_KPROBES|CONFIG_EXT4_FS=)" out/.config || echo "(无匹配)"
