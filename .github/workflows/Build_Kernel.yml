@@ -361,33 +361,25 @@ jobs:
 
           if [[ "$tool" == "gcc" ]]; then
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out "${DEFCONFIG}"
-        echo "=== KSU 诊断 ==="
-        ls -ld drivers/kernelsu 2>/dev/null || echo "!! drivers/kernelsu 不存在（软链没建成）"
-        grep -n kernelsu drivers/Makefile drivers/Kconfig 2>/dev/null || echo "!! drivers/Makefile / Kconfig 里没有 kernelsu 条目"
-        echo "--- 生成的 out/.config 中 KSU 相关行 ---"
-        grep -i ksu out/.config || echo "!! out/.config 里没有任何 KSU 配置"
-        if ! grep -q '^CONFIG_KSU=y' out/.config 2>/dev/null; then
-          echo ">>> .config 未开启 CONFIG_KSU，尝试强制开启"
-          ./scripts/config --file out/.config -e KSU -e KSU_MANUAL_HOOK || true
-          make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out olddefconfig
-          echo "--- 强制后 ---"
-          grep -i ksu out/.config || echo "!! 强制后依然没有 KSU 配置（说明 Kconfig 没注册该符号）"
-        fi
+            echo "=== KSU 诊断 ==="
+            ls -ld drivers/kernelsu 2>/dev/null || echo "!! drivers/kernelsu 不存在"
+            grep -n kernelsu drivers/Makefile drivers/Kconfig 2>/dev/null || echo "!! Makefile/Kconfig 无 kernelsu"
+            echo "--- .config 关键项 ---"
+            grep -E "^(CONFIG_KSU|# CONFIG_KSU|CONFIG_KPROBES|# CONFIG_KPROBES|CONFIG_EXT4_FS=)" out/.config || echo "(无匹配)"
+            if ! grep -q "^CONFIG_KSU=y" out/.config 2>/dev/null; then
+              echo ">>> .config 未开启 CONFIG_KSU，强制开启 KPROBES + EXT4_FS + KSU"
+              ./scripts/config --file out/.config -e KPROBES -e EXT4_FS -e KSU -e KSU_MANUAL_SU -d KPM || true
+              make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out olddefconfig
+              echo "--- 强制后 ---"
+              grep -E "^(CONFIG_KSU|# CONFIG_KSU|CONFIG_KPROBES|# CONFIG_KPROBES|CONFIG_EXT4_FS=)" out/.config || echo "(无匹配)"
+              if ! grep -q "^CONFIG_KSU=y" out/.config 2>/dev/null; then
+                echo "::error::CONFIG_KSU 仍未开启，停止编译以免产出无 root 内核"
+                exit 1
+              fi
+            fi
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out -j$(nproc --all)
           elif [[ "$tool" == "clang" ]]; then
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out CC="ccache clang" LLVM_IAS=0 "${DEFCONFIG}"
-        echo "=== KSU 诊断 ==="
-        ls -ld drivers/kernelsu 2>/dev/null || echo "!! drivers/kernelsu 不存在（软链没建成）"
-        grep -n kernelsu drivers/Makefile drivers/Kconfig 2>/dev/null || echo "!! drivers/Makefile / Kconfig 里没有 kernelsu 条目"
-        echo "--- 生成的 out/.config 中 KSU 相关行 ---"
-        grep -i ksu out/.config || echo "!! out/.config 里没有任何 KSU 配置"
-        if ! grep -q '^CONFIG_KSU=y' out/.config 2>/dev/null; then
-          echo ">>> .config 未开启 CONFIG_KSU，尝试强制开启"
-          ./scripts/config --file out/.config -e KSU -e KSU_MANUAL_HOOK || true
-          make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out olddefconfig
-          echo "--- 强制后 ---"
-          grep -i ksu out/.config || echo "!! 强制后依然没有 KSU 配置（说明 Kconfig 没注册该符号）"
-        fi
             make ARCH=arm64 CROSS_COMPILE_ARM32=arm-linux-gnueabi- O=out CC="ccache clang" LLVM_IAS=0 -j$(nproc --all)
           fi
         fi
