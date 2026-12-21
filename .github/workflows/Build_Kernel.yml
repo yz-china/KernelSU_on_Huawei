@@ -379,6 +379,14 @@ jobs:
             [ -f include/linux/pgtable.h ] || echo 'I2luY2x1ZGUgPGFzbS9wZ3RhYmxlLmg+Cg==' | base64 -d > include/linux/pgtable.h
             [ -f include/linux/sched/user.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L3NjaGVkLmg+Cg==' | base64 -d > include/linux/sched/user.h
             [ -f include/linux/set_memory.h ] || echo 'I2luY2x1ZGUgPGxpbnV4L21tLmg+CiNpbmNsdWRlIDxhc20vY2FjaGVmbHVzaC5oPgo=' | base64 -d > include/linux/set_memory.h
+            echo "=== sucompat.c 4.9 适配 ==="
+            SC=KernelSU/kernel/feature/sucompat.c
+            if grep -q "userspace_stack_buffer" "$SC"; then
+              sed -i "s/\buserspace_stack_buffer\b/ksu49_usb/g; s/\bksu_close_fd\b/ksu49_close/g" "$SC"
+              printf '%s\n' '#include "util.h"' 'static inline void __user *ksu49_usb(const void *d, size_t len)' '{' '	char __user *p = (void __user *)current_user_stack_pointer() - len;' '	return copy_to_user(p, d, len) ? NULL : p;' '}' 'static inline void ksu49_close(int fd) { (void)fd; }' > /tmp/sc_fix.h
+              sed -i "1r /tmp/sc_fix.h" "$SC"
+              echo "已注入本地实现:"; sed -n "1,9p" "$SC"
+            fi
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/kernel_compat.h || sed -i '1i #include "../../ksu_49_compat.h"' KernelSU/kernel/kernel_compat.h
             grep -q "__KSU_49_COMPAT_H" KernelSU/kernel/hook/syscall_hook.h || sed -i '1i #include "../../../ksu_49_compat.h"' KernelSU/kernel/hook/syscall_hook.h
             grep -rl "MODULE_IMPORT_NS(" KernelSU/kernel 2>/dev/null | grep -v ksu_49_compat.h | xargs -r sed -i "s/MODULE_IMPORT_NS([^)]*)//g" || true
